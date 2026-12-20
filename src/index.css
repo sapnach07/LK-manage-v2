@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --lk-canvas: #eef2f7;
+    --lk-surface: rgba(255, 255, 255, 0.76);
+    --lk-surface-elevated: rgba(255, 255, 255, 0.88);
+    --lk-surface-subtle: rgba(241, 245, 249, 0.72);
+    --lk-border: rgba(15, 23, 42, 0.085);
+    --lk-border-strong: rgba(15, 23, 42, 0.14);
+    --lk-specular: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    --lk-text: #0f172a;
+    --lk-text-secondary: #475569;
+    --lk-text-muted: #64748b;
+    --lk-accent: #1d4ed8;
+    --lk-accent-hover: #1e40af;
+    --lk-accent-soft: rgba(29, 78, 216, 0.09);
+    --lk-backdrop-opacity: 0.48;
+  }
+
+  .dark {
+    --lk-canvas: #070c16;
+    --lk-surface: rgba(15, 23, 40, 0.72);
+    --lk-surface-elevated: rgba(20, 30, 50, 0.86);
+    --lk-surface-subtle: rgba(15, 23, 42, 0.56);
+    --lk-border: rgba(255, 255, 255, 0.095);
+    --lk-border-strong: rgba(255, 255, 255, 0.17);
+    --lk-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --lk-text: #f1f5f9;
+    --lk-text-secondary: #cbd5e1;
+    --lk-text-muted: #94a3b8;
+    --lk-accent: #3b82f6;
+    --lk-accent-hover: #60a5fa;
+    --lk-accent-soft: rgba(59, 130, 246, 0.16);
+    --lk-backdrop-opacity: 0.55;
+  }
+
+  html {
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--lk-canvas);
+    color: var(--lk-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  /* Optical compensation for light text on dark */
+  .dark body {
+    letter-spacing: 0.004em;
+  }
+}
+
+/* LK Professional Glass surfaces */
+.lk-glass {
+  background: var(--lk-surface);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid var(--lk-border);
+  box-shadow: var(--lk-specular), 0 8px 32px -12px rgba(15, 23, 42, 0.1);
+}
+
+.dark .lk-glass {
+  box-shadow: var(--lk-specular), 0 12px 36px -14px rgba(0, 0, 0, 0.55);
+}
+
+.lk-glass-strong {
+  background: var(--lk-surface-elevated);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid var(--lk-border-strong);
+  box-shadow: var(--lk-specular), 0 18px 48px -18px rgba(15, 23, 42, 0.18);
+}
+
+.dark .lk-glass-strong {
+  box-shadow: var(--lk-specular), 0 22px 54px -20px rgba(0, 0, 0, 0.72);
+}
+
+.lk-glass-subtle {
+  background: var(--lk-surface-subtle);
+  border: 1px solid var(--lk-border);
+}
+
+.lk-no-blur .lk-glass,
+.lk-no-blur .lk-glass-strong {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.lk-privacy-blur {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 160ms ease;
+}
+
+.lk-privacy-blur:hover {
+  filter: blur(5px);
+}
+
+/* Refined focus ring */
+:focus-visible {
+  outline: 2px solid var(--lk-accent);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.48);
+}
+
+/* Print stylesheet for invoices & reports */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .lk-glass,
+  .lk-glass-strong {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}
+
+/* Safe-area padding helper for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

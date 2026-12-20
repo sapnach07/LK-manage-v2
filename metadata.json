@@ -1,0 +1,6 @@
+{
+  "name": "LK Manage",
+  "description": "Centre de contrôle financier personnel et professionnel hors ligne avec grand livre unifié, multi-devises CDF/USD, dettes, épargne, gestion commerciale et assistant LK AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

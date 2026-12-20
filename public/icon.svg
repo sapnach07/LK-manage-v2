@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="lkBg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E2A5C"/>
+      <stop offset="100%" stop-color="#061329"/>
+    </linearGradient>
+    <linearGradient id="lkGlass" x1="24" y1="20" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8F1FF"/>
+      <stop offset="50%" stop-color="#A8C7FA"/>
+      <stop offset="100%" stop-color="#5B8CE8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#lkBg)"/>
+  <polygon points="64,16 106,40 106,88 64,112 22,88 22,40" stroke="url(#lkGlass)" stroke-width="5" stroke-linejoin="round" fill="rgba(255,255,255,0.06)"/>
+  <path d="M44 41V85H63" stroke="#F8FBFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 41V85M90 41L69 63L91 85" stroke="url(#lkGlass)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
