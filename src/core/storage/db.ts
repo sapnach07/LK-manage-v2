@@ -28,27 +28,10 @@ import type {
   Workspace,
 } from '../types';
 import {
-  INITIAL_ACCOUNTS,
-  INITIAL_BUDGETS,
-  INITIAL_CALENDAR_EVENTS,
-  INITIAL_CATALOG,
+  DEMO_RECORD_IDS,
   INITIAL_CATEGORIES,
-  INITIAL_CLIENTS,
-  INITIAL_CLOSINGS,
-  INITIAL_CREDIT_PURCHASES,
   INITIAL_CURRENCIES,
-  INITIAL_DEBTS,
-  INITIAL_EXCHANGE_RATES,
-  INITIAL_LEDGER_ENTRIES,
-  INITIAL_OBJECTIVES,
-  INITIAL_PRICE_BOOK,
-  INITIAL_QUOTES_INVOICES,
-  INITIAL_SALES,
-  INITIAL_SAVINGS_GOALS,
   INITIAL_SETTINGS,
-  INITIAL_SHARED_EXPENSES,
-  INITIAL_SUBSCRIPTIONS,
-  INITIAL_SUPPLIERS,
   INITIAL_WORKSPACES,
 } from '../seed';
 
@@ -115,15 +98,26 @@ export class LKManageDB extends Dexie {
 
 export const db = new LKManageDB();
 
-export async function initializeDatabaseIfEmpty(): Promise<void> {
-  const existingSettings = await db.settings.get('main');
-  if (existingSettings) return;
+async function countAndBulkDelete<T>(table: Table<T, string>, ids: readonly string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const existing = await table.bulkGet([...ids]);
+  const toDelete = ids.filter((_, idx) => existing[idx] !== undefined);
+  if (toDelete.length > 0) {
+    await table.bulkDelete(toDelete);
+  }
+  return toDelete.length;
+}
+
+/**
+ * Surgically removes ONLY records matching exact known demo IDs from earlier builds.
+ * Any record created by the user is preserved untouched.
+ */
+export async function purgeKnownDemoDataIfPresent(): Promise<number> {
+  let totalRemoved = 0;
 
   await db.transaction(
     'rw',
     [
-      db.workspaces,
-      db.currencies,
       db.exchangeRates,
       db.accounts,
       db.ledgerEntries,
@@ -141,39 +135,76 @@ export async function initializeDatabaseIfEmpty(): Promise<void> {
       db.quotesInvoices,
       db.priceBook,
       db.calendarEvents,
-      db.closings,
-      db.categories,
       db.auditLog,
       db.settings,
     ],
     async () => {
+      totalRemoved += await countAndBulkDelete(db.exchangeRates, DEMO_RECORD_IDS.exchangeRates);
+      totalRemoved += await countAndBulkDelete(db.accounts, DEMO_RECORD_IDS.accounts);
+      totalRemoved += await countAndBulkDelete(db.ledgerEntries, DEMO_RECORD_IDS.ledgerEntries);
+      totalRemoved += await countAndBulkDelete(db.debts, DEMO_RECORD_IDS.debts);
+      totalRemoved += await countAndBulkDelete(db.budgets, DEMO_RECORD_IDS.budgets);
+      totalRemoved += await countAndBulkDelete(db.savingsGoals, DEMO_RECORD_IDS.savingsGoals);
+      totalRemoved += await countAndBulkDelete(db.subscriptions, DEMO_RECORD_IDS.subscriptions);
+      totalRemoved += await countAndBulkDelete(db.creditPurchases, DEMO_RECORD_IDS.creditPurchases);
+      totalRemoved += await countAndBulkDelete(db.sharedExpenses, DEMO_RECORD_IDS.sharedExpenses);
+      totalRemoved += await countAndBulkDelete(db.objectives, DEMO_RECORD_IDS.objectives);
+      totalRemoved += await countAndBulkDelete(db.clients, DEMO_RECORD_IDS.clients);
+      totalRemoved += await countAndBulkDelete(db.suppliers, DEMO_RECORD_IDS.suppliers);
+      totalRemoved += await countAndBulkDelete(db.catalog, DEMO_RECORD_IDS.catalog);
+      totalRemoved += await countAndBulkDelete(db.sales, DEMO_RECORD_IDS.sales);
+      totalRemoved += await countAndBulkDelete(db.quotesInvoices, DEMO_RECORD_IDS.quotesInvoices);
+      totalRemoved += await countAndBulkDelete(db.priceBook, DEMO_RECORD_IDS.priceBook);
+      totalRemoved += await countAndBulkDelete(db.calendarEvents, DEMO_RECORD_IDS.calendarEvents);
+
+      const oldInitAudit = await db.auditLog.get('aud_init');
+      if (oldInitAudit && oldInitAudit.details.includes('démonstration')) {
+        await db.auditLog.delete('aud_init');
+        totalRemoved += 1;
+      }
+
+      const currentSettings = await db.settings.get('main');
+      if (currentSettings && currentSettings.displayName === DEMO_RECORD_IDS.demoDisplayName) {
+        await db.settings.put({
+          ...currentSettings,
+          displayName: INITIAL_SETTINGS.displayName,
+          updatedAt: new Date().toISOString(),
+        });
+        totalRemoved += 1;
+      }
+
+      if (totalRemoved > 0) {
+        await db.auditLog.add({
+          id: `aud_purge_${Date.now().toString(36)}`,
+          at: new Date().toISOString(),
+          category: 'settings',
+          action: 'Nettoyage des données de démonstration',
+          details: `${totalRemoved} élément(s) de démonstration supprimé(s). Toutes les données saisies par l’utilisateur ont été conservées.`,
+        });
+      }
+    }
+  );
+
+  return totalRemoved;
+}
+
+export async function initializeDatabaseIfEmpty(): Promise<void> {
+  const existingSettings = await db.settings.get('main');
+  if (existingSettings) return;
+
+  await db.transaction(
+    'rw',
+    [db.workspaces, db.currencies, db.categories, db.auditLog, db.settings],
+    async () => {
       await db.workspaces.bulkPut(INITIAL_WORKSPACES);
       await db.currencies.bulkPut(INITIAL_CURRENCIES);
-      await db.exchangeRates.bulkPut(INITIAL_EXCHANGE_RATES);
-      await db.accounts.bulkPut(INITIAL_ACCOUNTS);
-      await db.ledgerEntries.bulkPut(INITIAL_LEDGER_ENTRIES);
-      await db.debts.bulkPut(INITIAL_DEBTS);
-      await db.budgets.bulkPut(INITIAL_BUDGETS);
-      await db.savingsGoals.bulkPut(INITIAL_SAVINGS_GOALS);
-      await db.subscriptions.bulkPut(INITIAL_SUBSCRIPTIONS);
-      await db.creditPurchases.bulkPut(INITIAL_CREDIT_PURCHASES);
-      await db.sharedExpenses.bulkPut(INITIAL_SHARED_EXPENSES);
-      await db.objectives.bulkPut(INITIAL_OBJECTIVES);
-      await db.clients.bulkPut(INITIAL_CLIENTS);
-      await db.suppliers.bulkPut(INITIAL_SUPPLIERS);
-      await db.catalog.bulkPut(INITIAL_CATALOG);
-      await db.sales.bulkPut(INITIAL_SALES);
-      await db.quotesInvoices.bulkPut(INITIAL_QUOTES_INVOICES);
-      await db.priceBook.bulkPut(INITIAL_PRICE_BOOK);
-      await db.calendarEvents.bulkPut(INITIAL_CALENDAR_EVENTS);
-      await db.closings.bulkPut(INITIAL_CLOSINGS);
       await db.categories.bulkPut(INITIAL_CATEGORIES);
       await db.auditLog.add({
-        id: 'aud_init',
+        id: 'aud_init_clean',
         at: new Date().toISOString(),
         category: 'settings',
         action: 'Initialisation locale',
-        details: 'Base IndexedDB LKManageLocalDB_v1 créée avec données de démonstration CDF & USD.',
+        details: 'Base IndexedDB LKManageLocalDB_v1 initialisée à vide (aucune donnée financière fictive).',
       });
       await db.settings.put(INITIAL_SETTINGS);
     }
@@ -226,6 +257,7 @@ export interface SnapshotData {
 
 export async function loadAllData(): Promise<SnapshotData> {
   await initializeDatabaseIfEmpty();
+  await purgeKnownDemoDataIfPresent();
   const [
     workspaces,
     currencies,

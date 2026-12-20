@@ -407,11 +407,11 @@ export const DebtsView: React.FC<DebtsViewProps> = ({
             </div>
             <label className="block">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Personne / tiers</span>
-              <input required value={counterpartyName} onChange={(e) => setCounterpartyName(e.target.value)} placeholder="ex. Serge Mutombo" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
+              <input required value={counterpartyName} onChange={(e) => setCounterpartyName(e.target.value)} placeholder="Nom de la personne ou du tiers" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
             </label>
             <label className="block">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Objet</span>
-              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Avance chantier" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Objet du prêt ou de la dette" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
             </label>
             <div className="grid grid-cols-3 gap-2">
               <label className="block col-span-1">

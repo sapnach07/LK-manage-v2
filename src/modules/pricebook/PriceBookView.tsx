@@ -95,7 +95,17 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {refs.map((ref) => {
+        {refs.length === 0 ? (
+          <GlassPanel className="p-10 text-center lg:col-span-2 space-y-2">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              Aucune référence de prix enregistrée.
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Ajoutez vos trajets, articles ou tarifs réels pour suivre leur évolution dans le temps.
+            </p>
+          </GlassPanel>
+        ) : (
+        refs.map((ref) => {
           const stats = analyzePriceVariation(ref);
           return (
             <GlassPanel key={ref.id} className="p-5 flex flex-col justify-between gap-4">
@@ -160,7 +170,8 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
               </div>
             </GlassPanel>
           );
-        })}
+        })
+        )}
       </div>
 
       {showNew && (
@@ -207,7 +218,7 @@ export const PriceBookView: React.FC<PriceBookViewProps> = ({
             </div>
             <label className="block">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Libellé / trajet</span>
-              <input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="ex. Gombe – Kintambo Magasin" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
+              <input required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Libellé ou trajet réel" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">

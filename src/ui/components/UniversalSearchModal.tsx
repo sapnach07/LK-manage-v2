@@ -135,7 +135,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher une opération, dette, prix (ex. Delvaux), client..."
+            placeholder="Rechercher une opération, dette, prix, client..."
             className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
           />
           <button

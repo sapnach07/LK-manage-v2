@@ -124,6 +124,24 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
         }
       />
 
+      {visibleAccounts.length === 0 ? (
+        <GlassPanel className="p-10 text-center space-y-3">
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            Aucun compte ni aucune caisse enregistré.
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Créez votre premier compte (espèces, banque, Mobile Money ou caisse pro) avec son solde réel.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowAdd(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Créer mon premier compte
+          </button>
+        </GlassPanel>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {visibleAccounts.map((acc) => {
           const bal = balances[acc.id];
@@ -181,6 +199,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
           );
         })}
       </div>
+      )}
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
@@ -195,7 +214,7 @@ export const AccountsView: React.FC<AccountsViewProps> = ({
             </div>
             <label className="block">
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Nom</span>
-              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ex. Airtel Money USD" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
+              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du compte ou de la caisse" className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">

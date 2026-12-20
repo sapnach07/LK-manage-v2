@@ -314,13 +314,18 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100"
+                disabled={wsAccounts.length === 0}
+                className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 disabled:opacity-60"
               >
-                {wsAccounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.currency})
-                  </option>
-                ))}
+                {wsAccounts.length === 0 ? (
+                  <option value="">Aucun compte dans cet espace</option>
+                ) : (
+                  wsAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))
+                )}
               </select>
             </label>
 
@@ -331,7 +336,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
               <input
                 type="text"
                 inputMode="decimal"
-                placeholder={curMeta.decimals === 0 ? 'ex. 3000' : 'ex. 45.50'}
+                placeholder="Montant"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value)}
                 className="mt-1 w-full font-mono rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100"
@@ -339,6 +344,12 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
               />
             </label>
           </div>
+
+          {wsAccounts.length === 0 && (
+            <p className="text-xs font-medium text-amber-800 dark:text-amber-300 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-600/20 rounded-xl px-3.5 py-2.5">
+              Aucun compte ou caisse n’existe encore dans cet espace. Créez d’abord un compte dans l’onglet « Comptes &amp; caisses » avant d’enregistrer une opération.
+            </p>
+          )}
 
           {(type === 'transfer' || type === 'exchange' || type === 'savings_allocation') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -386,7 +397,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="ex. Trajet Delvaux – Victoire (Pont Gabi)"
+              placeholder="Description de l’opération"
               className="mt-1 w-full rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100"
               required
             />
@@ -515,7 +526,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
                   type="text"
                   value={receiptNumber}
                   onChange={(e) => setReceiptNumber(e.target.value)}
-                  placeholder="ex. REC-2026-042"
+                  placeholder="Numéro de reçu (facultatif)"
                   className="mt-1 w-full font-mono rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100"
                 />
               </label>
@@ -538,7 +549,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || wsAccounts.length === 0}
               className="rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition cursor-pointer"
             >
               {saving ? 'Enregistrement…' : 'Enregistrer'}

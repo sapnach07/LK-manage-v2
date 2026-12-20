@@ -183,19 +183,61 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   ? 'Vue consolidée · Devises strictement séparées'
                   : `Espace : ${activeWs?.name ?? ''} · Devises séparées`}
               </span>
-              {summaries.USD?.pendingCount + (summaries.CDF?.pendingCount ?? 0) > 0 && (
+              {Object.values(summaries).reduce((acc, item) => acc + item.pendingCount, 0) > 0 && (
                 <button
                   type="button"
                   onClick={() => onNavigate('ledger')}
                   className="text-amber-700 dark:text-amber-400 font-medium hover:underline cursor-pointer"
                 >
-                  {(summaries.USD?.pendingCount ?? 0) + (summaries.CDF?.pendingCount ?? 0)} opération(s) en attente à valider
+                  {Object.values(summaries).reduce((acc, item) => acc + item.pendingCount, 0)} opération(s) en attente à valider
                 </button>
               )}
             </div>
 
+            {wsAccounts.length === 0 && wsEntries.length === 0 && wsDebts.length === 0 && (
+              <GlassPanel className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-slate-900 dark:text-white">
+                    Aucune opération enregistrée
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    Votre base locale est vierge et ne contient aucune donnée fictive. Créez votre premier compte ou caisse pour commencer le suivi réel.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('accounts')}
+                    className="rounded-xl bg-blue-700 hover:bg-blue-800 px-4 py-2 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+                  >
+                    Créer mon premier compte
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onQuickAdd}
+                    className="rounded-xl border border-slate-900/15 dark:border-white/15 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer whitespace-nowrap"
+                  >
+                    Ajouter une opération
+                  </button>
+                </div>
+              </GlassPanel>
+            )}
+
             {currencyList.map((cur) => {
-              const s = summaries[cur];
+              const s = summaries[cur] ?? {
+                currency: cur,
+                cashMinor: 0,
+                reservedSavingsMinor: 0,
+                incomeMinor: 0,
+                expenseMinor: 0,
+                feesMinor: 0,
+                interestIncomeMinor: 0,
+                interestExpenseMinor: 0,
+                netResultMinor: 0,
+                receivablesMinor: 0,
+                payablesMinor: 0,
+                pendingCount: 0,
+              };
               const pnl = businessPnL[cur];
               return (
                 <div key={cur} className="space-y-2.5">
@@ -299,8 +341,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             {chartData.length === 0 ? (
-              <div className="h-56 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-                Aucun flux confirmé en {chartCurrency} sur cette période.
+              <div className="h-56 flex flex-col items-center justify-center text-center gap-1.5 text-slate-500 dark:text-slate-400">
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Données insuffisantes</p>
+                <p className="text-xs">Aucune opération confirmée en {chartCurrency} sur cette période.</p>
               </div>
             ) : (
               <div className="h-64 w-full">
@@ -499,34 +542,38 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Détails
               </button>
             </div>
-            <ul className="divide-y divide-slate-900/10 dark:divide-white/10">
-              {wsDebts
-                .filter((d) => d.status === 'active' || d.status === 'overdue')
-                .slice(0, 4)
-                .map((d) => {
-                  const pos = computeDebtPosition(d);
-                  const isLent = d.direction !== 'borrowed';
-                  return (
-                    <li key={d.id} className="py-2.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                          {d.counterpartyName}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {isLent ? 'À récupérer' : 'À rembourser'} · {d.title}
-                        </p>
-                      </div>
-                      <span
-                        className={`font-mono tabular-nums text-sm font-semibold whitespace-nowrap shrink-0 ${
-                          isLent ? 'text-sky-700 dark:text-sky-400' : 'text-amber-700 dark:text-amber-400'
-                        }`}
-                      >
-                        {formatMoney(pos.totalDueRemainingMinor, d.currency, data.currencies, { masked })}
-                      </span>
-                    </li>
-                  );
-                })}
-            </ul>
+            {wsDebts.filter((d) => d.status === 'active' || d.status === 'overdue').length === 0 ? (
+              <p className="text-sm text-slate-500 py-6 text-center">Aucune dette ni créance enregistrée.</p>
+            ) : (
+              <ul className="divide-y divide-slate-900/10 dark:divide-white/10">
+                {wsDebts
+                  .filter((d) => d.status === 'active' || d.status === 'overdue')
+                  .slice(0, 4)
+                  .map((d) => {
+                    const pos = computeDebtPosition(d);
+                    const isLent = d.direction !== 'borrowed';
+                    return (
+                      <li key={d.id} className="py-2.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                            {d.counterpartyName}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {isLent ? 'À récupérer' : 'À rembourser'} · {d.title}
+                          </p>
+                        </div>
+                        <span
+                          className={`font-mono tabular-nums text-sm font-semibold whitespace-nowrap shrink-0 ${
+                            isLent ? 'text-sky-700 dark:text-sky-400' : 'text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {formatMoney(pos.totalDueRemainingMinor, d.currency, data.currencies, { masked })}
+                        </span>
+                      </li>
+                    );
+                  })}
+              </ul>
+            )}
           </GlassPanel>
         );
 

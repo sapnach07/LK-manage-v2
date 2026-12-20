@@ -177,21 +177,29 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-900/5 dark:divide-white/5">
-                  {sales.map((s) => (
-                    <tr key={s.id}>
-                      <td className="py-3 px-4 font-mono text-xs">{s.number}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-500">{s.date}</td>
-                      <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">{s.clientName}</td>
-                      <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
-                        {s.paymentMode === 'cash' ? 'Comptant' : s.paymentMode === 'credit' ? 'À crédit' : 'Partiel'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono">{formatMoney(s.totalMinor, s.currency, data.currencies, { masked })}</td>
-                      <td className="py-3 px-4 text-right font-mono text-emerald-700 dark:text-emerald-400">{formatMoney(s.paidMinor, s.currency, data.currencies, { masked })}</td>
-                      <td className="py-3 px-4 text-right font-mono text-amber-700 dark:text-amber-400">
-                        {formatMoney(Math.max(0, s.totalMinor - s.paidMinor), s.currency, data.currencies, { masked })}
+                  {sales.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 px-4 text-center text-sm text-slate-500">
+                        Aucune vente enregistrée pour le moment.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    sales.map((s) => (
+                      <tr key={s.id}>
+                        <td className="py-3 px-4 font-mono text-xs">{s.number}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-500">{s.date}</td>
+                        <td className="py-3 px-4 font-medium text-slate-900 dark:text-slate-100">{s.clientName}</td>
+                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
+                          {s.paymentMode === 'cash' ? 'Comptant' : s.paymentMode === 'credit' ? 'À crédit' : 'Partiel'}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono">{formatMoney(s.totalMinor, s.currency, data.currencies, { masked })}</td>
+                        <td className="py-3 px-4 text-right font-mono text-emerald-700 dark:text-emerald-400">{formatMoney(s.paidMinor, s.currency, data.currencies, { masked })}</td>
+                        <td className="py-3 px-4 text-right font-mono text-amber-700 dark:text-amber-400">
+                          {formatMoney(Math.max(0, s.totalMinor - s.paidMinor), s.currency, data.currencies, { masked })}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -281,7 +289,11 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
                 {data.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
               <select value={sAcc} onChange={(e) => setSAcc(e.target.value)} className="rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-3 py-2 text-sm sm:col-span-2">
-                {bizAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}
+                {bizAccounts.length === 0 ? (
+                  <option value="">Aucune caisse pro (encaissement non lié)</option>
+                ) : (
+                  bizAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)
+                )}
               </select>
             </form>
           </GlassPanel>
@@ -291,7 +303,12 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
       {tab === 'invoices' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {docs.map((doc) => (
+            {docs.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2">
+                Aucun devis ni facture enregistré pour le moment.
+              </GlassPanel>
+            ) : (
+            docs.map((doc) => (
               <GlassPanel key={doc.id} className="p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -317,7 +334,8 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
                   </button>
                 )}
               </GlassPanel>
-            ))}
+            ))
+            )}
           </div>
 
           <GlassPanel className="p-5">
@@ -360,7 +378,12 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
       {tab === 'clients' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {clients.map((c) => {
+            {clients.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2 lg:col-span-3">
+                Aucun client enregistré pour le moment.
+              </GlassPanel>
+            ) : (
+            clients.map((c) => {
               const clientSales = sales.filter((s) => s.clientId === c.id || s.clientName === c.name);
               const totalBought = clientSales.reduce((a, s) => a + s.totalMinor, 0);
               return (
@@ -372,7 +395,8 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
                   </p>
                 </GlassPanel>
               );
-            })}
+            })
+            )}
           </div>
           <GlassPanel className="p-4">
             <form
@@ -396,13 +420,19 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
       {tab === 'suppliers' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {suppliers.map((s) => (
+            {suppliers.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2 lg:col-span-3">
+                Aucun fournisseur enregistré pour le moment.
+              </GlassPanel>
+            ) : (
+            suppliers.map((s) => (
               <GlassPanel key={s.id} className="p-5">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">{s.name}</h3>
                 <p className="text-xs text-slate-500 mt-1">{s.phone ?? '—'} · {s.address ?? ''}</p>
                 {s.note && <p className="text-xs text-slate-600 dark:text-slate-400 mt-2">{s.note}</p>}
               </GlassPanel>
-            ))}
+            ))
+            )}
           </div>
           <GlassPanel className="p-4">
             <form
@@ -426,7 +456,12 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
       {tab === 'catalog' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {catalog.map((item) => (
+            {catalog.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2 lg:col-span-3">
+                Aucun article ou service enregistré dans le catalogue.
+              </GlassPanel>
+            ) : (
+            catalog.map((item) => (
               <GlassPanel key={item.id} className="p-5">
                 <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">{item.name}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">{item.category} · {item.unit}</p>
@@ -439,7 +474,8 @@ export const BusinessView: React.FC<BusinessViewProps> = ({
                   </p>
                 )}
               </GlassPanel>
-            ))}
+            ))
+            )}
           </div>
           <GlassPanel className="p-4">
             <form

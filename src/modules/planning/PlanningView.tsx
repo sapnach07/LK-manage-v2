@@ -113,7 +113,12 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
       {tab === 'budgets' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {budgets.map((b) => {
+            {budgets.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2 lg:col-span-3">
+                Aucun budget défini pour le moment.
+              </GlassPanel>
+            ) : (
+            budgets.map((b) => {
               const spent = entries
                 .filter(
                   (e) =>
@@ -149,7 +154,8 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
                   </p>
                 </GlassPanel>
               );
-            })}
+            })
+            )}
           </div>
 
           <GlassPanel className="p-5">
@@ -209,7 +215,12 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
       {tab === 'savings' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {goals.map((g) => {
+            {goals.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2">
+                Aucun objectif d’épargne enregistré pour le moment.
+              </GlassPanel>
+            ) : (
+            goals.map((g) => {
               const pct = g.targetMinor > 0 ? Math.min(100, Math.round((g.reservedMinor / g.targetMinor) * 100)) : 0;
               return (
                 <GlassPanel key={g.id} className="p-5">
@@ -243,7 +254,8 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
                   </button>
                 </GlassPanel>
               );
-            })}
+            })
+            )}
           </div>
           <GlassPanel className="p-5">
             <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white mb-3">Nouvel objectif d’épargne</h3>
@@ -284,6 +296,9 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
       {tab === 'subscriptions' && (
         <div className="space-y-5">
           <GlassPanel className="overflow-hidden">
+            {subs.length === 0 ? (
+              <p className="p-8 text-center text-sm text-slate-500">Aucun abonnement suivi pour le moment.</p>
+            ) : (
             <ul className="divide-y divide-slate-900/10 dark:divide-white/10">
               {subs.map((s) => {
                 const isDup = duplicateSubNames.has(s.name.trim().toLowerCase());
@@ -312,6 +327,7 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
                 );
               })}
             </ul>
+            )}
           </GlassPanel>
 
           <GlassPanel className="p-5">
@@ -397,7 +413,12 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
 
       {tab === 'shared' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {shared.map((sh) => (
+          {shared.length === 0 ? (
+            <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2">
+              Aucune dépense partagée enregistrée.
+            </GlassPanel>
+          ) : (
+          shared.map((sh) => (
             <GlassPanel key={sh.id} className="p-5">
               <div className="flex justify-between items-start gap-2">
                 <div>
@@ -426,14 +447,20 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
                 })}
               </ul>
             </GlassPanel>
-          ))}
+          ))
+          )}
         </div>
       )}
 
       {tab === 'objectives' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {objectives.map((o) => {
+            {objectives.length === 0 ? (
+              <GlassPanel className="p-8 text-center text-sm text-slate-500 md:col-span-2">
+                Aucun objectif financier défini pour le moment.
+              </GlassPanel>
+            ) : (
+            objectives.map((o) => {
               const pct = o.targetMinor > 0 ? Math.min(100, Math.round((o.currentMinor / o.targetMinor) * 100)) : 0;
               return (
                 <GlassPanel key={o.id} className="p-5">
@@ -447,7 +474,8 @@ export const PlanningView: React.FC<PlanningViewProps> = ({
                   </div>
                 </GlassPanel>
               );
-            })}
+            })
+            )}
           </div>
           <GlassPanel className="p-5">
             <form

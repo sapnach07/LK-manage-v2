@@ -179,3 +179,28 @@ test('validation rejects self-transfers and zero amounts; security blocks PIN 00
   const hash = await sha256Hex('lk-manage-integrity');
   assert.equal(hash.length, 64);
 });
+
+test('initial seed configuration starts with zero fictitious financial data', async () => {
+  const seed = await import('../seed');
+  assert.equal(seed.INITIAL_EXCHANGE_RATES.length, 0);
+  assert.equal(seed.INITIAL_ACCOUNTS.length, 0);
+  assert.equal(seed.INITIAL_LEDGER_ENTRIES.length, 0);
+  assert.equal(seed.INITIAL_DEBTS.length, 0);
+  assert.equal(seed.INITIAL_BUDGETS.length, 0);
+  assert.equal(seed.INITIAL_SAVINGS_GOALS.length, 0);
+  assert.equal(seed.INITIAL_SUBSCRIPTIONS.length, 0);
+  assert.equal(seed.INITIAL_CREDIT_PURCHASES.length, 0);
+  assert.equal(seed.INITIAL_SHARED_EXPENSES.length, 0);
+  assert.equal(seed.INITIAL_OBJECTIVES.length, 0);
+  assert.equal(seed.INITIAL_CLIENTS.length, 0);
+  assert.equal(seed.INITIAL_SUPPLIERS.length, 0);
+  assert.equal(seed.INITIAL_CATALOG.length, 0);
+  assert.equal(seed.INITIAL_SALES.length, 0);
+  assert.equal(seed.INITIAL_QUOTES_INVOICES.length, 0);
+  assert.equal(seed.INITIAL_PRICE_BOOK.length, 0);
+  assert.equal(seed.INITIAL_CALENDAR_EVENTS.length, 0);
+  assert.equal(seed.INITIAL_CLOSINGS.length, 0);
+  assert.equal(seed.INITIAL_SETTINGS.displayName, 'Utilisateur');
+  assert.ok(seed.DEMO_RECORD_IDS.accounts.length > 0);
+  assert.ok(seed.DEMO_RECORD_IDS.ledgerEntries.length > 0);
+});

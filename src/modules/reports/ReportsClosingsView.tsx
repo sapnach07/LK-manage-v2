@@ -157,7 +157,15 @@ export const ReportsClosingsView: React.FC<ReportsClosingsViewProps> = ({
       </GlassPanel>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        {Object.values(summaries).map((s) => (
+        {Object.values(summaries).length === 0 ? (
+          <GlassPanel className="p-8 text-center lg:col-span-2 space-y-1.5">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Données insuffisantes</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Aucune opération ni aucun compte n’est encore enregistré sur cette période.
+            </p>
+          </GlassPanel>
+        ) : (
+        Object.values(summaries).map((s) => (
           <GlassPanel key={s.currency} className="p-5">
             <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white mb-3">
               Synthèse {s.currency} ({startDate} → {endDate})
@@ -171,7 +179,8 @@ export const ReportsClosingsView: React.FC<ReportsClosingsViewProps> = ({
               <div className="py-2 flex justify-between"><dt className="text-slate-600 dark:text-slate-400">Dettes à rembourser</dt><dd className="font-mono text-amber-700 dark:text-amber-400">{formatMoney(s.payablesMinor, s.currency, data.currencies, { masked })}</dd></div>
             </dl>
           </GlassPanel>
-        ))}
+        ))
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -17,7 +17,7 @@ export interface ExchangeRateRecord {
   id: string;
   from: CurrencyCode;
   to: CurrencyCode;
-  rate: number; // 1 `from` = `rate` `to` (manual dated rate, e.g. 1 USD = 2850 CDF)
+  rate: number; // 1 `from` = `rate` `to` (manual dated rate entered by the user)
   effectiveDate: string; // YYYY-MM-DD
   note?: string;
   createdAt: string;
@@ -356,7 +356,7 @@ export interface PriceReference {
   id: string;
   workspaceId: string;
   domain: PriceBookDomain;
-  label: string; // e.g. "Delvaux – Victoire (Pont Gabi)"
+  label: string; // e.g. trip or item label entered by the user
   unit?: string;
   currency: CurrencyCode;
   usualAmountMinor: number;

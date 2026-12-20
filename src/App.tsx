@@ -27,6 +27,7 @@ import {
   Menu,
   X,
   Lock,
+  User,
 } from 'lucide-react';
 import { db, loadAllData, logAudit, type SnapshotData } from './core/storage/db';
 import type {
@@ -79,7 +80,6 @@ import { SettingsView } from './modules/settings/SettingsView';
 
 const LIGHT_BACKDROP = '/src/assets/images/lk_glass_backdrop_light_1797807759611.jpg';
 const DARK_BACKDROP = '/src/assets/images/lk_glass_backdrop_dark_1797807761468.jpg';
-const USER_AVATAR = '/src/assets/images/lk_user_avatar_1797807761460.jpg';
 
 type NavKey =
   | 'dashboard'
@@ -107,7 +107,6 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [locked, setLocked] = useState(false);
-  const [avatarErr, setAvatarErr] = useState(false);
   const [toast, setToast] = useState<string>('');
   const lastActivityRef = useRef(Date.now());
 
@@ -692,19 +691,9 @@ export default function App() {
         {/* Bottom User Profile & Quick Actions */}
         <div className="pt-4 mt-3 border-t border-slate-900/10 dark:border-white/10 space-y-3">
           <div className="flex items-center gap-2.5 px-1">
-            {!avatarErr ? (
-              <img
-                src={USER_AVATAR}
-                alt={data.settings.displayName}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarErr(true)}
-                className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-900/10 dark:ring-white/15 shrink-0"
-              />
-            ) : (
-              <div className="h-8 w-8 rounded-full bg-slate-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                LK
-              </div>
-            )}
+            <div className="h-8 w-8 rounded-full bg-slate-900/10 dark:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <User className="h-4 w-4" aria-hidden="true" />
+            </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                 {data.settings.displayName}

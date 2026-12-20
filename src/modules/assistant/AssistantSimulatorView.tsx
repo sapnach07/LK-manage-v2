@@ -104,72 +104,109 @@ export const AssistantSimulatorView: React.FC<AssistantSimulatorViewProps> = ({
   );
 
   const answerLocally = (question: string): ChatMessage => {
+    const INSUFFICIENT = 'Je ne dispose pas encore de données suffisantes pour répondre à cette question.';
     const q = question.toLowerCase();
     const usd = summaries.USD;
     const cdf = summaries.CDF;
+    const confirmedEntries = periodEntries.filter((e) => e.status === 'confirmed');
+    const hasAnyAccounts = wsAccounts.length > 0;
+    const hasAnyEntries = confirmedEntries.length > 0;
 
     if (q.includes('dépens') || q.includes('depens') || q.includes('spent')) {
+      const hasExpenses = confirmedEntries.some(
+        (e) => e.type === 'expense' || e.type === 'purchase_payment' || e.type === 'fee'
+      );
+      if (!hasExpenses) {
+        return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+      }
       const parts = [
-        usd ? `USD : ${formatMoney(usd.expenseMinor + usd.feesMinor, 'USD', data.currencies, { masked })}` : null,
-        cdf ? `CDF : ${formatMoney(cdf.expenseMinor + cdf.feesMinor, 'CDF', data.currencies, { masked })}` : null,
+        usd && usd.expenseMinor + usd.feesMinor > 0
+          ? `USD : ${formatMoney(usd.expenseMinor + usd.feesMinor, 'USD', data.currencies, { masked })}`
+          : null,
+        cdf && cdf.expenseMinor + cdf.feesMinor > 0
+          ? `CDF : ${formatMoney(cdf.expenseMinor + cdf.feesMinor, 'CDF', data.currencies, { masked })}`
+          : null,
       ].filter(Boolean);
       return {
         id: `a_${Date.now()}`,
         role: 'assistant',
         source: 'local',
-        text: `Sur les 30 derniers jours (opérations confirmées, hors prêts et transferts) : ${parts.join(' · ') || 'aucune dépense enregistrée.'}`,
+        text: `Faits enregistrés sur les 30 derniers jours (opérations confirmées, hors prêts et transferts) : ${parts.join(' · ')}`,
       };
     }
 
     if (q.includes('bénéfice') || q.includes('benefice') || q.includes('profit') || q.includes('commercial')) {
-      const p = bizPnL.USD;
-      if (!p) {
-        return {
-          id: `a_${Date.now()}`,
-          role: 'assistant',
-          source: 'local',
-          text: 'Aucune vente commerciale confirmée n’est disponible sur le périmètre actuel.',
-        };
+      const pnlCurrencies = Object.values(bizPnL).filter(
+        (p) => p.revenueMinor > 0 || p.operatingExpensesMinor > 0 || p.feesMinor > 0
+      );
+      if (pnlCurrencies.length === 0) {
+        return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+      }
+      const lines = pnlCurrencies.map(
+        (p) =>
+          `${p.currency} — Bénéfice net : ${formatMoney(p.netProfitMinor, p.currency, data.currencies, { masked })} sur un chiffre d’affaires de ${formatMoney(p.revenueMinor, p.currency, data.currencies, { masked })} (encaissé : ${formatMoney(p.cashCollectedMinor, p.currency, data.currencies, { masked })}, créances clients : ${formatMoney(p.creditOutstandingMinor, p.currency, data.currencies, { masked })}).`
+      );
+      return {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        source: 'local',
+        text: `Faits enregistrés (espace commercial) :\n${lines.join('\n')}`,
+      };
+    }
+
+    if (q.includes('récupérer') || q.includes('recuperer') || q.includes('créance') || q.includes('creance')) {
+      if (wsDebts.length === 0) {
+        return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+      }
+      const parts = Object.values(summaries).map(
+        (s) =>
+          `${s.currency} — À récupérer : ${formatMoney(s.receivablesMinor, s.currency, data.currencies, { masked })} · À rembourser : ${formatMoney(s.payablesMinor, s.currency, data.currencies, { masked })}`
+      );
+      return {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        source: 'local',
+        text: `Faits enregistrés (dettes et créances) : ${parts.join(' · ')}`,
+      };
+    }
+
+    if (q.includes('par jour') || q.includes('raisonnable') || q.includes('daily')) {
+      if (!hasAnyAccounts && !hasAnyEntries) {
+        return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+      }
+      const daysLeft = Math.max(1, 30 - new Date().getDate() + 1);
+      const parts = Object.values(summaries).map((s) => {
+        const free = Math.max(0, s.cashMinor - s.reservedSavingsMinor - s.payablesMinor);
+        return `${s.currency} : ${formatMoney(Math.round(free / daysLeft), s.currency, data.currencies, { masked })} / jour`;
+      });
+      return {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        source: 'local',
+        text: `Estimation indicative (distincte des faits enregistrés) sur les ${daysLeft} jours restants du mois, calculée à partir de vos soldes réels moins épargne réservée et dettes actives : ${parts.join(' · ')}.`,
+      };
+    }
+
+    if (q.includes('simul') || q.includes('transport')) {
+      if (transportCDF === 0 && transportUSD === 0) {
+        return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+      }
+      const pctMatch = q.match(/(\d+)\s*%/);
+      const pct = pctMatch ? Number(pctMatch[1]) : transportDeltaPct;
+      const lines: string[] = [];
+      if (transportCDF > 0) {
+        const nextCdf = Math.round(transportCDF * (1 + pct / 100));
+        lines.push(`CDF : ${formatMoney(transportCDF, 'CDF', data.currencies, { masked })} → ${formatMoney(nextCdf, 'CDF', data.currencies, { masked })} (écart ${formatMoney(nextCdf - transportCDF, 'CDF', data.currencies, { signed: true, masked })})`);
+      }
+      if (transportUSD > 0) {
+        const nextUsd = Math.round(transportUSD * (1 + pct / 100));
+        lines.push(`USD : ${formatMoney(transportUSD, 'USD', data.currencies, { masked })} → ${formatMoney(nextUsd, 'USD', data.currencies, { masked })} (écart ${formatMoney(nextUsd - transportUSD, 'USD', data.currencies, { signed: true, masked })})`);
       }
       return {
         id: `a_${Date.now()}`,
         role: 'assistant',
         source: 'local',
-        text: `Bénéfice net commercial (USD) : ${formatMoney(p.netProfitMinor, 'USD', data.currencies, { masked })} sur un chiffre d’affaires de ${formatMoney(p.revenueMinor, 'USD', data.currencies, { masked })}. Trésorerie réellement encaissée : ${formatMoney(p.cashCollectedMinor, 'USD', data.currencies, { masked })} (créances clients en attente : ${formatMoney(p.creditOutstandingMinor, 'USD', data.currencies, { masked })}).`,
-      };
-    }
-
-    if (q.includes('récupérer') || q.includes('recuperer') || q.includes('créance') || q.includes('creance')) {
-      return {
-        id: `a_${Date.now()}`,
-        role: 'assistant',
-        source: 'local',
-        text: `Créances totales restant à récupérer : ${usd ? formatMoney(usd.receivablesMinor, 'USD', data.currencies, { masked }) : '0 $'} · ${cdf ? formatMoney(cdf.receivablesMinor, 'CDF', data.currencies, { masked }) : '0 FC'}. (Dettes que vous devez : ${usd ? formatMoney(usd.payablesMinor, 'USD', data.currencies, { masked }) : '0 $'} · ${cdf ? formatMoney(cdf.payablesMinor, 'CDF', data.currencies, { masked }) : '0 FC'}).`,
-      };
-    }
-
-    if (q.includes('par jour') || q.includes('raisonnable') || q.includes('daily')) {
-      const daysLeft = Math.max(1, 30 - new Date().getDate() + 1);
-      const usdFree = usd ? Math.max(0, usd.cashMinor - usd.reservedSavingsMinor - usd.payablesMinor) : 0;
-      const cdfFree = cdf ? Math.max(0, cdf.cashMinor - cdf.reservedSavingsMinor - cdf.payablesMinor) : 0;
-      return {
-        id: `a_${Date.now()}`,
-        role: 'assistant',
-        source: 'local',
-        text: `Estimation prudente sur les ${daysLeft} jours restants du mois (trésorerie disponible − épargne réservée − dettes échues) : ${formatMoney(Math.round(usdFree / daysLeft), 'USD', data.currencies, { masked })} / jour et ${formatMoney(Math.round(cdfFree / daysLeft), 'CDF', data.currencies, { masked })} / jour. Donnée indicative basée uniquement sur vos soldes actuels.`,
-      };
-    }
-
-    if (q.includes('simul') || q.includes('transport')) {
-      const pctMatch = q.match(/(\d+)\s*%/);
-      const pct = pctMatch ? Number(pctMatch[1]) : transportDeltaPct;
-      const nextCdf = Math.round(transportCDF * (1 + pct / 100));
-      const nextUsd = Math.round(transportUSD * (1 + pct / 100));
-      return {
-        id: `a_${Date.now()}`,
-        role: 'assistant',
-        source: 'local',
-        text: `Simulation (+${pct}% sur le transport) : CDF passe de ${formatMoney(transportCDF, 'CDF', data.currencies, { masked })} à ${formatMoney(nextCdf, 'CDF', data.currencies, { masked })} (surcoût ${formatMoney(nextCdf - transportCDF, 'CDF', data.currencies, { masked })}). USD passe de ${formatMoney(transportUSD, 'USD', data.currencies, { masked })} à ${formatMoney(nextUsd, 'USD', data.currencies, { masked })}.`,
+        text: `Simulation hypothétique (+${pct}% sur les dépenses de transport enregistrées — séparée de vos données réelles) :\n${lines.join('\n')}`,
       };
     }
 
@@ -178,21 +215,23 @@ export const AssistantSimulatorView: React.FC<AssistantSimulatorViewProps> = ({
         id: `a_${Date.now()}`,
         role: 'assistant',
         source: 'local',
-        text: 'Je ne modifie jamais vos comptes sans validation explicite. Voici un brouillon prêt à vérifier avant enregistrement :',
-        draftProposal: {
-          type: 'expense',
-          amount: '3000',
-          description: 'Trajet Delvaux – Victoire (Pont Gabi)',
-          category: 'Transport',
-        },
+        text: 'Je n’enregistre ni n’invente aucune opération automatiquement. Ouvrez le formulaire de saisie rapide pour renseigner vos propres montants et justificatifs réels.',
       };
     }
 
+    if (!hasAnyAccounts && !hasAnyEntries && wsDebts.length === 0 && wsSales.length === 0) {
+      return { id: `a_${Date.now()}`, role: 'assistant', source: 'local', text: INSUFFICIENT };
+    }
+
+    const overview = Object.values(summaries).map(
+      (s) =>
+        `${s.currency} — disponible : ${formatMoney(s.cashMinor, s.currency, data.currencies, { masked })}, résultat (30j) : ${formatMoney(s.netResultMinor, s.currency, data.currencies, { signed: true, masked })}`
+    );
     return {
       id: `a_${Date.now()}`,
       role: 'assistant',
       source: 'local',
-      text: `Synthèse réelle actuelle (30j) — USD disponible : ${usd ? formatMoney(usd.cashMinor, 'USD', data.currencies, { masked }) : '0 $'}, résultat : ${usd ? formatMoney(usd.netResultMinor, 'USD', data.currencies, { masked }) : '0 $'}. CDF disponible : ${cdf ? formatMoney(cdf.cashMinor, 'CDF', data.currencies, { masked }) : '0 FC'}, résultat : ${cdf ? formatMoney(cdf.netResultMinor, 'CDF', data.currencies, { masked }) : '0 FC'}. Essayez une question sur les dépenses, le bénéfice pro, les créances ou une simulation transport.`,
+      text: `Synthèse des données réellement enregistrées :\n${overview.join('\n')}`,
     };
   };
 
@@ -361,46 +400,57 @@ export const AssistantSimulatorView: React.FC<AssistantSimulatorViewProps> = ({
               Simulateur d’impact transport
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Testez une hausse ou baisse sans modifier le Grand Livre.
+              Scénario hypothétique, strictement séparé de vos données réelles.
             </p>
           </div>
 
-          <div>
-            <div className="flex justify-between text-xs mb-1.5">
-              <span className="text-slate-600 dark:text-slate-300">Variation simulée</span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                {transportDeltaPct > 0 ? `+${transportDeltaPct}` : transportDeltaPct}%
-              </span>
+          {transportCDF === 0 && transportUSD === 0 ? (
+            <div className="py-8 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Données insuffisantes</p>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Enregistrez au moins une dépense de transport confirmée pour activer la simulation.
+              </p>
             </div>
-            <input
-              type="range"
-              min={-30}
-              max={100}
-              step={5}
-              value={transportDeltaPct}
-              onChange={(e) => setTransportDeltaPct(Number(e.target.value))}
-              className="w-full accent-blue-700"
-            />
-          </div>
+          ) : (
+            <>
+              <div>
+                <div className="flex justify-between text-xs mb-1.5">
+                  <span className="text-slate-600 dark:text-slate-300">Variation simulée</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    {transportDeltaPct > 0 ? `+${transportDeltaPct}` : transportDeltaPct}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-30}
+                  max={100}
+                  step={5}
+                  value={transportDeltaPct}
+                  onChange={(e) => setTransportDeltaPct(Number(e.target.value))}
+                  className="w-full accent-blue-700"
+                />
+              </div>
 
-          <dl className="divide-y divide-slate-900/10 dark:divide-white/10 text-sm">
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-slate-600 dark:text-slate-400">Transport actuel (30j)</dt>
-              <dd className="font-mono font-medium">{formatMoney(transportCDF, 'CDF', data.currencies, { masked })}</dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-slate-600 dark:text-slate-400">Transport simulé</dt>
-              <dd className="font-mono font-semibold text-amber-700 dark:text-amber-400">
-                {formatMoney(simCdf, 'CDF', data.currencies, { masked })}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-slate-600 dark:text-slate-400">Écart mensuel estimé</dt>
-              <dd className="font-mono font-semibold">
-                {formatMoney(simCdf - transportCDF, 'CDF', data.currencies, { signed: true, masked })}
-              </dd>
-            </div>
-          </dl>
+              <dl className="divide-y divide-slate-900/10 dark:divide-white/10 text-sm">
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-slate-600 dark:text-slate-400">Transport réel (30j)</dt>
+                  <dd className="font-mono font-medium">{formatMoney(transportCDF, 'CDF', data.currencies, { masked })}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-slate-600 dark:text-slate-400">Transport simulé</dt>
+                  <dd className="font-mono font-semibold text-amber-700 dark:text-amber-400">
+                    {formatMoney(simCdf, 'CDF', data.currencies, { masked })}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-slate-600 dark:text-slate-400">Écart mensuel estimé</dt>
+                  <dd className="font-mono font-semibold">
+                    {formatMoney(simCdf - transportCDF, 'CDF', data.currencies, { signed: true, masked })}
+                  </dd>
+                </div>
+              </dl>
+            </>
+          )}
 
           <p className="text-[11px] text-slate-500 leading-relaxed">
             Aucune donnée financière n’est modifiée par ce simulateur. Les calculs sont effectués localement.

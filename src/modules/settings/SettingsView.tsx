@@ -67,7 +67,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [curCode, setCurCode] = useState('');
   const [curName, setCurName] = useState('');
   const [curSym, setCurSym] = useState('');
-  const [fxRate, setFxRate] = useState('2850');
+  const [fxRate, setFxRate] = useState('');
 
   const handleSetPin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,14 +414,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 note: 'Saisie manuelle',
                 createdAt: new Date().toISOString(),
               });
+              setFxRate('');
             }}
             className="flex items-center gap-2 text-xs"
           >
             <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">1 USD =</span>
-            <input type="number" step="1" min="1" value={fxRate} onChange={(e) => setFxRate(e.target.value)} className="w-28 font-mono rounded-lg border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-2.5 py-1.5" />
+            <input
+              type="number"
+              step="any"
+              min="0.01"
+              required
+              placeholder="Saisir le taux"
+              value={fxRate}
+              onChange={(e) => setFxRate(e.target.value)}
+              className="w-32 font-mono rounded-lg border border-slate-900/15 dark:border-white/15 bg-white/80 dark:bg-slate-900/75 px-2.5 py-1.5"
+            />
             <span className="text-slate-600 dark:text-slate-300">CDF</span>
             <button type="submit" className="rounded-lg border border-slate-900/15 dark:border-white/15 px-3 py-1.5 font-medium cursor-pointer">Enregistrer taux</button>
           </form>
+          {data.exchangeRates.length === 0 ? (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Aucun taux de change manuel enregistré. Aucun taux n’est inventé par l’application.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-900/5 dark:divide-white/5 text-[11px] text-slate-600 dark:text-slate-400">
+              {[...data.exchangeRates]
+                .sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
+                .slice(0, 4)
+                .map((r) => (
+                  <li key={r.id} className="py-1 flex justify-between font-mono">
+                    <span>1 {r.from} = {r.rate} {r.to}</span>
+                    <span>{r.effectiveDate}</span>
+                  </li>
+                ))}
+            </ul>
+          )}
 
           <form
             onSubmit={async (e) => {
